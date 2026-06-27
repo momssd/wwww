@@ -1,0 +1,481 @@
+// ==UserScript==
+// @name         Snow Full Option System
+// @namespace    http://tampermonkey.net/
+// @version      1.0
+// @description  Snow System v.1 - Made by: R3b @68b9
+// @author       R3b @68b9
+// @match        https://discord.com/channels/*
+// @grant        GM_addStyle
+// @run-at       document-idle
+// ==/UserScript==
+
+(function() {
+    'use strict';
+    GM_addStyle(`@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap');`);
+    const C = {bg:'#0e0e10',bgS:'#1a1a1d',bgT:'#2a2a2e',tx:'#fff',txM:'#a0a0a5',gn:'#00e676',gnL:'rgba(0,230,118,0.1)',gnD:'#00c853',bd:'#3a3a3e',hv:'#35353a',rd:'#ff1744',rdL:'rgba(255,23,68,0.1)',bl:'#2979ff',blL:'rgba(41,121,255,0.1)',or:'#ff9100',gl:'rgba(14,14,16,0.95)'};
+    const tools = [
+        {id:'ban',name:'بان',icon:'gavel',type:'simple',desc:'حظر العضو مع حذف الرسائل',reason:true},
+        {id:'unban',name:'فك بان',icon:'lock-open',type:'simple',desc:'إلغاء حظر العضو',reason:true},
+        {id:'kick',name:'طرد',icon:'user-xmark',type:'simple',desc:'طرد العضو من السيرفر',reason:true},
+        {id:'mute',name:'ميوت صوتي',icon:'mic-slash',type:'simple',desc:'كتم صوت العضو',reason:false},
+        {id:'deafen',name:'ديفين',icon:'ear-deaf',type:'simple',desc:'منع سماع العضو بالكامل',reason:false},
+        {id:'timeout',name:'تايم اوت',icon:'clock',type:'time',desc:'تعطيل الحساب مؤقتاً',reason:true},
+        {id:'warn',name:'تحذير',icon:'alert',type:'simple',desc:'إرسال تحذير واضح في الشات',reason:true},
+        {id:'addrole',name:'إضافة رتبة',icon:'user-plus',type:'role',desc:'إعطاء العضو رتبة معينة',reason:false},
+        {id:'removerole',name:'سحب رتبة',icon:'user-minus',type:'role',desc:'سحب رتبة من العضو',reason:true},
+        {id:'nick',name:'أشكالية',icon:'edit',type:'text',desc:'تغيير اسم العضو في السيرفر',reason:false}
+    ];
+    const IC = {
+        'gavel':'<path d="M2 21l3.5-3.5 4 4L6 25zM5.5 17.5L14 9l4 4-8.5 8.5z" fill="currentColor"/><path d="M19 8l1.5-1.5a2.12 2.12 0 00-3-3L16 5M14 9l4 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+        'lock-open':'<rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" opacity="0.8"/><path d="M8 11V7a4 4 0 118 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+        'user-xmark':'<circle cx="10" cy="7" r="4" fill="currentColor" opacity="0.8"/><path d="M3 20c0-3.3 3.1-6 7-6s7 2.7 7 6" fill="currentColor" opacity="0.8"/><path d="M18 14l4 4M22 14l-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+        'mic-slash':'<path d="M12 2a3 3 0 00-3 3v4a3 3 0 005.12 2.13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M19 10v1a7 7 0 01-14 0v-1" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M2 2l20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+        'ear-deaf':'<path d="M6 8a6 6 0 0112 0c0 2.5 1.5 4 2 5.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18 19l3 3M21 19l-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M2 12h2M4 4L2 2M20 4l2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+        'clock':'<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+        'user-plus':'<circle cx="9" cy="7" r="4" fill="currentColor" opacity="0.8"/><path d="M3 20v-1a6 6 0 0112 0v1" fill="currentColor" opacity="0.8"/><path d="M16 11h6M19 8v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+        'user-minus':'<circle cx="9" cy="7" r="4" fill="currentColor" opacity="0.8"/><path d="M3 20v-1a6 6 0 0112 0v1" fill="currentColor" opacity="0.8"/><path d="M16 14h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+        'alert':'<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+        'edit':'<path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+        'xmark':'<path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+        'check':'<path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+        'chevron-down':'<polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+        'chevron-up':'<polyline points="18 15 12 9 6 15" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+        'shield':'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+        'key':'<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+        'list':'<line x1="8" y1="6" x2="21" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="8" y1="18" x2="21" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+        'skull':'<circle cx="12" cy="10" r="8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 20h8M9 14h.01M15 14h.01M10 20v-4M14 20v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+        'trash':'<polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+    };
+    const s = (n,sz=18,c='inherit') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" style="color:${c};flex-shrink:0">${IC[n]||''}</svg>`;
+    const click = () => { try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(1200,a.currentTime);o.frequency.exponentialRampToValueAtTime(800,a.currentTime+0.1);g.gain.setValueAtTime(0.3,a.currentTime);g.gain.exponentialRampToValueAtTime(0.01,a.currentTime+0.1);o.connect(g);g.connect(a.destination);o.start(a.currentTime);o.stop(a.currentTime+0.1)}catch(e){} };
+
+    let TOKEN = localStorage.getItem('snow_token_v1') || null;
+    let CONNECTED = !!TOKEN;
+    let isOpen = false, isRun = false;
+    let blIds = JSON.parse(localStorage.getItem('snow_bl_ids_v1') || '[]');
+    let blRole = localStorage.getItem('snow_bl_role_v1') || '';
+    let logs = JSON.parse(localStorage.getItem('snow_logs_v1') || '[]');
+
+    const save = () => { localStorage.setItem('snow_token_v1', TOKEN||''); localStorage.setItem('snow_bl_ids_v1', JSON.stringify(blIds)); localStorage.setItem('snow_bl_role_v1', blRole); localStorage.setItem('snow_logs_v1', JSON.stringify(logs.slice(-50))); };
+    const addLog = (u,i,a,r) => { logs.unshift({user:u,id:i,action:a,reason:r||'بدون سبب',time:new Date().toLocaleString('ar-EG')}); save(); drawLogs(); };
+
+    const api = async (url, method='GET', body=null) => {
+        if(!TOKEN) throw new Error("لا يوجد توكن!");
+        const opt = { method, headers: {'Content-Type':'application/json','Authorization':TOKEN,'Origin':'https://discord.com','Referer':window.location.href} };
+        if(body) opt.body = JSON.stringify(body);
+        const res = await fetch(`https://discord.com${url}`, opt);
+        const txt = await res.text();
+        let json;
+        try { json = JSON.parse(txt); } catch(e) { if(res.ok) return {success:true}; throw new Error(`خطأ شبكة: ${res.status}`); }
+        if(!res.ok) {
+            if(res.status===401){CONNECTED=false;TOKEN=null;save();updateUI();throw new Error("انتهت صلاحية الجلسة");}
+            throw new Error(json.message || 'خطأ غير معروف');
+        }
+        return json;
+    };
+
+    const gid = () => { const m=window.location.pathname.match(/\/channels\/(\d{17,19})\/\d{17,19}/); return m?m[1]:null; };
+    const cid = () => { const m=window.location.pathname.match(/\/channels\/\d{17,19}\/(\d{17,19})/); return m?m[1]:null; };
+
+    const getUser = async (input) => {
+        if(/^\d{17,19}$/.test(input)) return input;
+        const m = input.match(/<@!?(\d{17,19})>/);
+        if(m) return m[1];
+        const id = gid();
+        if(id) { try { const members = await api(`/api/v9/guilds/${id}/members?limit=100&query=${encodeURIComponent(input)}`); if(members.length > 0) return members[0].user.id; } catch(e) {} }
+        return null;
+    };
+
+    const exec = async (cmd, target, data) => {
+        const guildId = gid();
+        if(!guildId) return {ok:false, msg:"أنت لست داخل سيرفر!"};
+        const userId = await getUser(target);
+        if(!userId) return {ok:false, msg:"لم يتم العثور على العضو!"};
+        let userName = 'Unknown';
+        try { const u = await api(`/api/v9/users/${userId}`); userName = u.username; } catch(e) {}
+
+        try {
+            switch(cmd) {
+                case 'ban': await api(`/api/v9/guilds/${guildId}/bans/${userId}`, 'PUT', {delete_message_days: 7, reason: data.reason}); addLog(userName, userId, 'بان', data.reason); return {ok:true, msg:`تم حظر ${userName}`};
+                case 'unban': await api(`/api/v9/guilds/${guildId}/bans/${userId}`, 'DELETE'); addLog(userName, userId, 'فك بان', data.reason); return {ok:true, msg:`تم فك حظر ${userName}`};
+                case 'kick': await api(`/api/v9/guilds/${guildId}/members/${userId}`, 'DELETE', {reason: data.reason}); addLog(userName, userId, 'طرد', data.reason); return {ok:true, msg:`تم طرد ${userName}`};
+                case 'mute': { const vs = await api(`/api/v9/guilds/${guildId}/voice-states/${userId}`).catch(()=>null); if(!vs?.channel_id) return {ok:false, msg:"العضو غير متصل بالصوتي!"}; await api(`/api/v9/guilds/${guildId}/voice-states/${userId}`, 'PATCH', {channel_id: vs.channel_id, suppress: true}); addLog(userName, userId, 'ميوت صوتي', data.reason); return {ok:true, msg:`تم كتم ${userName}`}; }
+                case 'deafen': { const vs = await api(`/api/v9/guilds/${guildId}/voice-states/${userId}`).catch(()=>null); if(!vs?.channel_id) return {ok:false, msg:"العضو غير متصل بالصوتي!"}; await api(`/api/v9/guilds/${guildId}/voice-states/${userId}`, 'PATCH', {channel_id: vs.channel_id, deaf: true}); addLog(userName, userId, 'ديفين', data.reason); return {ok:true, msg:`تم ديفين ${userName}`}; }
+                case 'timeout': await api(`/api/v9/guilds/${guildId}/members/${userId}`, 'PATCH', {communication_disabled_until: new Date(Date.now() + data.dur*1000).toISOString(), reason: data.reason}); addLog(userName, userId, 'تايم اوت', data.reason); return {ok:true, msg:`تم تايم اوت ${userName}`};
+                case 'warn': { const chId = cid(); if(!chId) return {ok:false, msg:"لا يوجد قناة نصية مفتوحة!"}; await api(`/api/v9/channels/${chId}/messages`, 'POST', {content: `⚠️ **تحذير لـ <@${userId}>:** ${data.reason}`}); addLog(userName, userId, 'تحذير', data.reason); return {ok:true, msg:`تم تحذير ${userName}`}; }
+                case 'addrole': { if(!data.roleId) return {ok:false, msg:"اختر رتبة!"}; await api(`/api/v9/guilds/${guildId}/members/${userId}/roles/${data.roleId}`, 'PUT'); addLog(userName, userId, 'إضافة رتبة', data.reason); return {ok:true, msg:`تمت إضافة الرتبة لـ ${userName}`}; }
+                case 'removerole': { if(!data.roleId) return {ok:false, msg:"اختر رتبة!"}; await api(`/api/v9/guilds/${guildId}/members/${userId}/roles/${data.roleId}`, 'DELETE'); addLog(userName, userId, 'سحب رتبة', data.reason); return {ok:true, msg:`تم سحب الرتبة من ${userName}`}; }
+                case 'nick': { if(!data.txt) return {ok:false, msg:"اكتب الأشكالية الجديدة!"}; await api(`/api/v9/guilds/${guildId}/members/${userId}`, 'PATCH', {nick: data.txt}); addLog(userName, userId, 'أشكالية', data.txt); return {ok:true, msg:`تم تغيير أشكالية ${userName}`}; }
+                default: return {ok:false, msg:"أمر غير معروف"};
+            }
+        } catch(e) { return {ok:false, msg: e.message}; }
+    };
+
+    function initUI() {
+        const root = document.createElement('div');
+        root.id = 'snow-ui';
+        root.innerHTML = `
+            <div id="snow-bar">
+                <div id="snow-logo">${s('shield',22,C.gn)}<div class="ltxt"><b>Snow</b><span class="ver">v.1</span></div></div>
+                <div id="sep"></div>
+                <div id="t-cont">
+                    <div id="t-head">${s('chevron-down',18,C.txM)}<span>الأدوات</span></div>
+                    <div id="t-wrap">
+                        <div id="t-grid">${tools.map(t=>`<div class="t-card" data-id="${t.id}" data-type="${t.type}"><div class="t-ico">${s(t.icon,20,C.tx)}</div><div class="t-inf"><div class="t-name">${t.name}</div><div class="t-desc">${t.desc}</div></div></div>`).join('')}</div>
+                        <div id="t-foot" style="padding:10px 16px;border-top:1px solid ${C.bd};display:flex;justify-content:space-between;align-items:center;"><span style="font-size:11px;color:${C.txM};font-weight:700;">Made by: R3b @68b9</span><div id="t-close" style="cursor:pointer;color:${C.rd};font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;">إغلاق ${s('xmark',14,C.rd)}</div></div>
+                    </div>
+                </div>
+                <div id="acts">
+                    <div id="b-log" title="سجل العمليات">${s('list',18,C.txM)}</div>
+                    <div id="b-bl" title="البلاك ليست">${s('skull',18,C.or)}</div>
+                    <div id="b-conn" title="حالة الاتصال"><div class="cdot"></div><span>${CONNECTED?'متصل':'يدوي'}</span>${CONNECTED?s('check',16,C.gn):s('key',16,C.rd)}</div>
+                </div>
+            </div>
+            <div id="m-cmd" style="display:none"><div class="m-bg"></div><div class="m-box"><div class="m-head"><div class="m-twrap"><div id="m-cico"></div><span id="m-ctitle">تنفيذ أمر</span></div><div class="m-x" data-close="m-cmd">${s('xmark',20,C.txM)}</div></div><div id="m-pbar" style="width:0%"></div><div class="m-body"><label>المستخدم (ID أو منشن):</label><input id="m-target" type="text" placeholder="@User أو 123456789" dir="ltr" autocomplete="off"><div id="m-reason-box"><label>السبب:</label><input id="m-reason" type="text" placeholder="اكتب السبب..." autocomplete="off"></div><div id="m-txt-box" style="display:none"><label>النص الجديد:</label><input id="m-txt" type="text" placeholder="اكتب الأشكالية..." autocomplete="off"></div><div id="m-time-box" style="display:none"><label>المدة:</label><div id="m-times"><div class="m-topt active" data-s="60">دقيقة</div><div class="m-topt" data-s="600">10 دقائق</div><div class="m-topt" data-s="3600">ساعة</div><div class="m-topt" data-s="86400">يوم</div><div class="m-topt" data-s="604800">أسبوع</div></div></div><div id="m-role-box" style="display:none"><label>اختر الرتبة:</label><select id="m-role" class="m-sel"><option value="">-- جاري التحميل --</option></select></div><div id="m-status"></div></div><div class="m-foot"><button id="m-cancel" class="btn-s">إلغاء</button><button id="m-exec" class="btn-p"><span class="btn-t">تنفيذ الأمر</span><div class="btn-l" style="display:none"><div class="spin"></div></div></button></div></div></div>
+            <div id="m-token" style="display:none"><div class="m-bg"></div><div class="m-box"><div class="m-head"><div class="m-twrap">${s('key',22,C.gn)}<span id="m-ctitle">حالة التوكن</span></div><div class="m-x" data-close="m-token">${s('xmark',20,C.txM)}</div></div><div id="m-pbar2" style="width:0%"></div><div class="m-body"><div class="twarn">${s('shield',16,C.or)}<span>التوكن محفوظ بشكل دائم.</span></div><label>الصق التوكن يدوياً:</label><input id="m-tinput" type="password" placeholder="mfa_xxx أو NjI..." dir="ltr" autocomplete="off"><div id="m-tstatus"></div></div><div class="m-foot"><button id="m-tsave" class="btn-p" style="background:${C.bl};">حفظ وربط</button></div></div></div>
+            <div id="m-bl" style="display:none"><div class="m-bg"></div><div class="m-box" style="width:500px;"><div class="m-head"><div class="m-twrap">${s('skull',22,C.or)}<span id="m-ctitle">البلاك ليست (تشديد كامل)</span></div><div class="m-x" data-close="m-bl">${s('xmark',20,C.txM)}</div></div><div class="m-body"><div style="padding:12px;background:${C.or}.replace(')', ',0.1)').replace('rgb','rgba');border:1px solid ${C.or}40;border-radius:10px;font-size:12px;color:${C.or};margin-bottom:10px;">هذا الزر يعمل تشديد كامل (تايم اوت 28 يوم + رتبة) لمنعهم من الكتابة أو إنشاء أي شيء.</div><label>رتبة البلاك ليست:</label><select id="bl-role" class="m-sel"><option value="">-- اختر الرتبة --</option></select><div style="display:flex;gap:10px;margin-top:10px;"><input id="bl-input" type="text" placeholder="أضف أيدي هنا..." dir="ltr" style="flex:1;" autocomplete="off"><button id="bl-add" class="btn-s" style="padding:8px 16px;border-color:${C.or};color:${C.or};">إضافة</button></div><div id="bl-list" style="margin-top:15px;max-height:150px;overflow-y:auto;border:1px solid ${C.bd};border-radius:8px;padding:10px;background:${C.bg};display:flex;flex-wrap:wrap;gap:8px;"></div><div id="bl-status" style="min-height:20px;font-size:12px;text-align:center;margin-top:10px;font-weight:700;"></div></div><div class="m-foot"><button id="bl-clr" class="btn-s" style="border-color:${C.rd};color:${C.rd};margin-right:auto;">مسح الكل ${s('trash',14,C.rd)}</button><button id="bl-unapply" class="btn-s" style="border-color:${C.gn};color:${C.gn};">فك التشديد</button><button id="bl-apply" class="btn-p" style="background:${C.or};flex:1;">تطبيق التشديد</button></div></div></div>
+            <div id="m-log" style="display:none"><div class="m-bg"></div><div class="m-box" style="width:600px;"><div class="m-head"><div class="m-twrap">${s('list',22,C.bl)}<span id="m-ctitle">سجل العمليات</span></div><div class="m-x" data-close="m-log">${s('xmark',20,C.txM)}</div></div><div class="m-body" style="max-height:400px;overflow-y:auto;padding:16px;"><div id="log-c"></div></div><div class="m-foot"><button id="log-clr" class="btn-s" style="border-color:${C.rd};color:${C.rd};margin-right:auto;">مسح اللوج ${s('trash',14,C.rd)}</button><button id="log-x" class="btn-p">إغلاق</button></div></div></div>
+            <div id="toasts"></div>
+        `;
+
+        const css = document.createElement('style');
+        css.textContent = `
+            #snow-ui{position:fixed;top:0;left:0;right:0;z-index:99999;font-family:'Tajawal',system-ui,sans-serif;direction:rtl;pointer-events:none}
+            #snow-ui>*{pointer-events:all}
+            #snow-bar{height:54px;background:${C.gl};border-bottom:1px solid ${C.bd};display:flex;align-items:center;padding:0 16px;gap:15px;backdrop-filter:blur(20px);box-shadow:0 4px 30px rgba(0,0,0,0.5)}
+            #snow-logo{display:flex;align-items:center;gap:10px;filter:drop-shadow(0 0 8px rgba(0,230,118,0.4))}
+            .ltxt b{font-size:20px;font-weight:900;color:${C.gn}}
+            .ltxt .ver{font-size:10px;color:${C.txM};background:${C.bgT};padding:2px 6px;border-radius:4px;font-weight:700;margin-right:6px}
+            #sep{width:1px;height:30px;background:${C.bd};margin:0 5px}
+            #t-cont{flex:1;position:relative;height:100%;display:flex;flex-direction:column;justify-content:center}
+            #t-head{display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 12px;border-radius:8px;transition:background 0.2s;user-select:none}
+            #t-head:hover{background:${C.hv}}
+            #t-head span{font-size:14px;font-weight:700;color:${C.txM}}
+            #t-wrap{position:absolute;top:54px;right:0;left:0;max-height:0;overflow:hidden;opacity:0;background:${C.gl};backdrop-filter:blur(20px);border-bottom:1px solid ${C.bd};border-left:1px solid ${C.bd};border-right:1px solid ${C.bd};border-radius:0 0 12px 12px;box-shadow:0 20px 40px rgba(0,0,0,0.6);transition:max-height 0.5s cubic-bezier(0.4,0,0.2,1),opacity 0.3s ease;z-index:100;pointer-events:all}
+            #t-wrap.open{max-height:500px;opacity:1}
+            #t-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:16px}
+            .t-card{display:flex;align-items:center;gap:12px;padding:12px;background:${C.bgS};border:1px solid transparent;border-radius:10px;cursor:pointer;transition:all 0.25s ease;position:relative;overflow:hidden}
+            .t-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,${C.gnL},transparent);opacity:0;transition:opacity 0.3s}
+            .t-card:hover{border-color:${C.gn};transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,230,118,0.15)}
+            .t-card:hover::before{opacity:1}
+            .t-ico,.t-inf{position:relative;z-index:2}
+            .t-ico{background:${C.bgT};padding:8px;border-radius:8px;display:flex}
+            .t-name{font-size:13px;font-weight:800;color:${C.tx}}
+            .t-desc{font-size:10px;color:${C.txM};margin-top:2px;line-height:1.4}
+            #acts{display:flex;align-items:center;gap:8px;margin-right:auto;margin-left:0}
+            #b-log,#b-bl{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;transition:all 0.2s;background:transparent;border:1px solid transparent}
+            #b-log:hover{background:${C.blL};border-color:${C.bl};color:${C.bl}}
+            #b-bl:hover{background:rgba(255,145,0,0.1);border-color:${C.or};color:${C.or}}
+            #b-conn{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;cursor:pointer;transition:all 0.3s;font-size:12px;font-weight:700;border:1px solid transparent}
+            #b-conn.off{background:${C.rdL};border-color:rgba(255,23,68,0.3);color:${C.rd}}
+            #b-conn.on{background:${C.gnL};border-color:rgba(0,230,118,0.3);color:${C.gn}}
+            .cdot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+            #b-conn:hover{transform:scale(1.05)}
+            .m-bg{position:absolute;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);animation:fdIn 0.2s ease}
+            @keyframes fdIn{from{opacity:0}to{opacity:1}}
+            .m-box{position:relative;background:${C.bgS};border:1px solid ${C.bd};border-radius:16px;width:460px;max-width:90vw;box-shadow:0 25px 60px rgba(0,0,0,0.8);animation:mdPop 0.4s cubic-bezier(0.175,0.885,0.32,1.275);overflow:hidden}
+            @keyframes mdPop{from{transform:scale(0.8) translateY(40px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+            #m-cmd,#m-token,#m-bl,#m-log{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center}
+            .m-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px}
+            .m-twrap{display:flex;align-items:center;gap:12px}
+            #m-ctitle{font-size:18px;font-weight:900;color:${C.tx}}
+            .m-x{cursor:pointer;padding:6px;border-radius:6px;transition:all 0.2s;display:flex}
+            .m-x:hover{background:${C.hv};color:${C.rd}}
+            #m-pbar,#m-pbar2{height:3px;background:${C.gn};width:0%;position:absolute;top:0;left:0;box-shadow:0 0 10px ${C.gn};transition:width 0.1s linear}
+            .ld-act{animation:prgAnim 2s infinite linear}
+            @keyframes prgAnim{0%{width:0%;left:0}50%{width:60%;left:20%}100%{width:0%;left:100%}}
+            .m-body{padding:0 24px 20px;display:flex;flex-direction:column;gap:14px}
+            .m-body label{font-size:13px;font-weight:700;color:${C.txM}}
+            input[type="text"],input[type="password"]{width:100%;padding:12px 16px;border:2px solid ${C.bd};border-radius:10px;font-family:inherit;font-size:14px;outline:none;transition:all 0.3s;box-sizing:border-box;background:${C.bg};color:${C.tx}}
+            input[type="text"]:focus,input[type="password"]:focus{border-color:${C.gn};box-shadow:0 0 0 3px ${C.gnL}}
+            .twarn{display:flex;align-items:center;gap:10px;padding:12px;background:rgba(255,145,0,0.1);border:1px solid rgba(255,145,0,0.3);border-radius:10px;font-size:12px;color:${C.or}}
+            .m-sel{width:100%;padding:12px 16px;border:2px solid ${C.bd};border-radius:10px;font-family:inherit;font-size:14px;outline:none;background:${C.bg};color:${C.tx};cursor:pointer}
+            #m-times{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+            .m-topt{padding:10px 0;text-align:center;border:2px solid ${C.bd};border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;transition:all 0.2s;color:${C.txM};background:${C.bg}}
+            .m-topt:hover{border-color:${C.txM};color:${C.tx}}
+            .m-topt.active{border-color:${C.gn};background:${C.gnL};color:${C.gn}}
+            #m-status,#m-tstatus,#bl-status{min-height:20px;font-size:12px;font-weight:700;text-align:center;transition:all 0.3s}
+            .st-err{color:${C.rd};animation:shk 0.4s ease}
+            .st-ok{color:${C.gn}}
+            @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+            .m-foot{display:flex;gap:12px;padding:16px 24px;border-top:1px solid ${C.bd};background:${C.bg};align-items:center}
+            .btn-p{padding:12px 20px;border:none;border-radius:10px;background:${C.gn};color:#000;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;transition:all 0.3s;display:flex;align-items:center;justify-content:center;gap:8px}
+            .btn-p:hover{background:${C.gnD};box-shadow:0 4px 15px rgba(0,230,118,0.4)}
+            .btn-p:disabled{background:${C.bgT};color:${C.txM};cursor:not-allowed}
+            .btn-s{padding:12px 20px;border:2px solid ${C.bd};border-radius:10px;background:transparent;color:${C.txM};font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;display:flex;align-items:center}
+            .btn-s:hover{background:${C.hv};color:${C.tx};border-color:${C.txM}}
+            .btn-l{display:flex;align-items:center;justify-content:center}
+            .spin{width:20px;height:20px;border:3px solid rgba(0,0,0,0.2);border-top:3px solid #000;border-radius:50%;animation:sp 0.8s linear infinite}
+            @keyframes sp{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+            .bl-tag{display:inline-flex;align-items:center;gap:6px;background:${C.bgT};padding:6px 12px;border-radius:6px;font-size:12px;color:${C.rd};border:1px solid rgba(255,23,68,0.2);direction:ltr}
+            .bl-rm{cursor:pointer;opacity:0.7;transition:opacity 0.2s;display:flex}
+            .bl-rm:hover{opacity:1}
+            .log-i{display:flex;justify-content:space-between;align-items:center;padding:12px;background:${C.bg};border-radius:8px;margin-bottom:8px;border-right:3px solid ${C.gn}}
+            .log-u{font-size:14px;font-weight:800;color:${C.tx}}
+            .log-id{font-size:11px;color:${C.txM};direction:ltr}
+            .log-a{font-size:12px;font-weight:700;color:${C.bl};background:${C.blL};padding:2px 8px;border-radius:4px;text-align:left}
+            .log-r{font-size:11px;color:${C.or};max-width:200px;text-align:right}
+            .log-t{font-size:10px;color:${C.txM};text-align:left}
+            #toasts{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:100001;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+            .toast{padding:14px 28px;border-radius:12px;font-family:'Tajawal',sans-serif;font-size:14px;font-weight:800;direction:rtl;transform:translateY(30px) scale(0.9);opacity:0;transition:all 0.4s cubic-bezier(0.175,0.885,0.32,1.275);pointer-events:all;box-shadow:0 10px 30px rgba(0,0,0,0.6);display:flex;align-items:center;gap:10px;border:1px solid transparent;background:${C.bgS}}
+            .toast.show{transform:translateY(0) scale(1);opacity:1}
+            .t-ok{color:${C.gn};border-color:rgba(0,230,118,0.3)}
+            .t-err{color:${C.rd};border-color:rgba(255,23,68,0.3)}
+        `;
+        document.head.appendChild(css);
+        document.body.appendChild(root);
+
+        let curCmd = null, selTime = 60;
+        const tWrap = document.getElementById('t-wrap');
+        const tHead = document.getElementById('t-head');
+
+        const tog = (f) => {
+            isOpen = f!==undefined ? f : !isOpen;
+            tWrap.classList.toggle('open', isOpen);
+            tHead.innerHTML = isOpen ? `${s('chevron-up',18,C.txM)}<span>إخفاء الأدوات</span>` : `${s('chevron-down',18,C.txM)}<span>الأدوات</span>`;
+        };
+
+        tHead.onclick = () => { click(); tog(); };
+        document.getElementById('t-close').onclick = () => { click(); tog(false); };
+
+        document.querySelectorAll('.t-card').forEach(el => {
+            el.onclick = () => {
+                click();
+                curCmd = tools.find(t=>t.id===el.dataset.id);
+                document.getElementById('m-cico').innerHTML = s(curCmd.icon,22,C.gn);
+                document.getElementById('m-ctitle').innerText = curCmd.name;
+                document.getElementById('m-target').value='';
+                document.getElementById('m-reason').value='';
+                document.getElementById('m-txt').value='';
+                document.getElementById('m-status').innerText='';
+                document.getElementById('m-status').className='';
+                document.getElementById('m-reason-box').style.display = curCmd.reason ? 'flex' : 'none';
+                document.getElementById('m-txt-box').style.display = curCmd.type==='text' ? 'flex' : 'none';
+                document.getElementById('m-time-box').style.display = curCmd.type==='time' ? 'flex' : 'none';
+                document.getElementById('m-role-box').style.display = curCmd.type==='role' ? 'flex' : 'none';
+                if(curCmd.type==='role') loadRoles('m-role');
+                const btn = document.getElementById('m-exec');
+                btn.disabled=false; btn.querySelector('.btn-t').innerText='تنفيذ الأمر';
+                btn.querySelector('.btn-l').style.display='none'; btn.querySelector('.btn-t').style.display='block';
+                document.getElementById('m-pbar').classList.remove('ld-act'); document.getElementById('m-pbar').style.width='0%';
+                document.getElementById('m-cmd').style.display='flex';
+                setTimeout(()=>document.getElementById('m-target').focus(),100);
+                tog(false);
+            };
+        });
+
+        document.querySelectorAll('.m-topt').forEach(el=>{el.onclick=()=>{click();document.querySelectorAll('.m-topt').forEach(e=>e.classList.remove('active'));el.classList.add('active');selTime=parseInt(el.dataset.s);};});
+
+        async function loadRoles(id) {
+            const g = gid(), sel = document.getElementById(id);
+            sel.innerHTML = '<option value="">-- جاري التحميل --</option>';
+            try {
+                const roles = await api(`/api/v9/guilds/${g}/roles`);
+                const sorted = roles.filter(r=>!r.managed && r.id!==g).sort((a,b)=>b.position-a.position);
+                sel.innerHTML = '<option value="">-- اختر رتبة --</option>' + sorted.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+            } catch(e) { sel.innerHTML = '<option value="">خطأ في التحميل</option>'; }
+        }
+
+        document.querySelectorAll('.m-x').forEach(el=>{ el.onclick = () => { click(); document.getElementById(el.dataset.close).style.display='none'; }; });
+        document.querySelectorAll('.m-bg').forEach((bg, i) => { bg.onclick = () => { ['m-cmd','m-token','m-bl','m-log'][i].style.display='none'; }; });
+        document.getElementById('m-cancel').onclick = () => { document.getElementById('m-cmd').style.display='none'; };
+        document.getElementById('log-x').onclick = () => { document.getElementById('m-log').style.display='none'; };
+
+        document.getElementById('b-conn').onclick = () => { click(); document.getElementById('m-tinput').value = TOKEN || ''; document.getElementById('m-token').style.display='flex'; };
+        document.getElementById('b-log').onclick = () => { click(); drawLogs(); document.getElementById('m-log').style.display='flex'; };
+        document.getElementById('b-bl').onclick = () => { click(); drawBl(); loadRoles('bl-role'); document.getElementById('bl-role').value = blRole; document.getElementById('m-bl').style.display='flex'; };
+
+        document.getElementById('m-tsave').onclick = () => {
+            click();
+            const token = document.getElementById('m-tinput').value.trim();
+            const st = document.getElementById('m-tstatus'); const bar = document.getElementById('m-pbar2');
+            if(!token || token.length < 20) { st.className='st-err'; st.innerText='التوكن فارغ!'; return; }
+            bar.classList.add('ld-act'); st.className=''; st.innerText='جاري الحفظ...'; st.style.color=C.bl;
+            setTimeout(() => {
+                TOKEN = token; CONNECTED = true; save(); updateUI();
+                bar.classList.remove('ld-act'); bar.style.width='100%'; st.className='st-ok'; st.innerText='تم الحفظ بنجاح!';
+                setTimeout(() => { document.getElementById('m-token').style.display='none'; toast('تم حفظ التوكن بنجاح!','ok'); bar.style.width='0%'; }, 800);
+            }, 1000);
+        };
+
+        document.getElementById('m-exec').onclick = async () => {
+            if (!curCmd || isRun) return;
+            click();
+            const target = document.getElementById('m-target').value.trim();
+            if (!target) { document.getElementById('m-status').innerText='اكتب المستخدم أو الـ ID'; document.getElementById('m-status').className='st-err'; return; }
+            const data = { dur: selTime, roleId: document.getElementById('m-role')?.value || null, reason: document.getElementById('m-reason').value.trim(), txt: document.getElementById('m-txt').value.trim() };
+            const btn = document.getElementById('m-exec'); const st = document.getElementById('m-status'); const bar = document.getElementById('m-pbar');
+            isRun = true; btn.disabled=true; btn.querySelector('.btn-t').style.display='none'; btn.querySelector('.btn-l').style.display='block';
+            bar.classList.add('ld-act'); st.className=''; st.innerText='جاري التنفيذ...'; st.style.color=C.bl;
+            const result = await exec(curCmd.id, target, data);
+            isRun = false; bar.classList.remove('ld-act'); btn.querySelector('.btn-t').style.display='block'; btn.querySelector('.btn-l').style.display='none';
+            if (result.ok) { bar.style.width='100%'; bar.style.background=C.gn; st.className='st-ok'; st.innerText=result.msg; st.style.color=''; toast(result.msg,'ok'); setTimeout(() => { document.getElementById('m-cmd').style.display='none'; bar.style.width='0%'; }, 1200); }
+            else { bar.style.width='100%'; bar.style.background=C.rd; st.className='st-err'; st.innerText=result.msg; st.style.color=''; toast(result.msg,'err'); btn.disabled=false; btn.querySelector('.btn-t').innerText='إعادة المحاولة'; setTimeout(() => { bar.style.width='0%'; bar.style.background=C.gn; }, 2000); }
+        };
+        document.getElementById('m-target').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('m-exec').click(); });
+        document.getElementById('m-tinput').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('m-tsave').click(); });
+
+        function drawBl() {
+            const list = document.getElementById('bl-list');
+            list.innerHTML = blIds.length === 0 ? '<span style="color:'+C.txM+';font-size:12px;width:100%;text-align:center;">القائمة فارغة</span>' : blIds.map(id => `<div class="bl-tag">${id} <div class="bl-rm" onclick="window._rmBl('${id}')">${s('xmark',12,C.rd)}</div></div>`).join('');
+        }
+        window._rmBl = (id) => { click(); blIds = blIds.filter(i=>i!==id); save(); drawBl(); };
+        document.getElementById('bl-add').onclick = () => { click(); const input = document.getElementById('bl-input'); const id = input.value.trim(); if (!/^\d{17,19}$/.test(id)) { document.getElementById('bl-status').className='st-err'; document.getElementById('bl-status').innerText='أيدي غير صالح!'; return; } if (blIds.includes(id)) { document.getElementById('bl-status').className='st-err'; document.getElementById('bl-status').innerText='مضاف مسبقاً!'; return; } blIds.push(id); input.value=''; save(); drawBl(); document.getElementById('bl-status').className='st-ok'; document.getElementById('bl-status').innerText='تمت الإضافة'; };
+        document.getElementById('bl-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('bl-add').click(); });
+        document.getElementById('bl-clr').onclick = () => { click(); blIds = []; save(); drawBl(); };
+        document.getElementById('bl-role').onchange = (e) => { click(); blRole = e.target.value; save(); };
+
+        // زر تشديد البلاك ليست (تايم اوت 28 يوم + رتبة)
+        document.getElementById('bl-apply').onclick = async () => {
+            click();
+            if (blIds.length === 0) { document.getElementById('bl-status').className='st-err'; document.getElementById('bl-status').innerText='القائمة فارغة!'; return; }
+            const btn = document.getElementById('bl-apply'); const st = document.getElementById('bl-status');
+            btn.disabled=true; btn.innerText='جاري التشديد...'; st.className=''; st.style.color=C.bl; st.innerText='يتم منعهم من الكتابة والإنشاء...';
+            let success = 0, fail = 0;
+            for (const id of blIds) {
+                try {
+                    // أول شي نعطي الرتبة لو اختار واحدة
+                    if(blRole) await api(`/api/v9/guilds/${gid()}/members/${id}/roles/${blRole}`, 'PUT');
+                    // ثاني شي نعمل له تايم اوت 28 يوم (2419200 ثانية) عشان ما يقدر يكتب ولا يسوي أي شي
+                    await api(`/api/v9/guilds/${gid()}/members/${id}`, 'PATCH', { communication_disabled_until: new Date(Date.now() + 2419200000).toISOString() });
+                    success++;
+                } catch(e) { fail++; }
+            }
+            st.className='st-ok'; st.style.color='';
+            st.innerText=`تم تشديد: ${success} | فشل: ${fail}`;
+            btn.disabled=false; btn.innerText='تطبيق التشديد';
+        };
+
+        // زر فك تشديد البلاك ليست
+        document.getElementById('bl-unapply').onclick = async () => {
+            click();
+            if (blIds.length === 0) { document.getElementById('bl-status').className='st-err'; document.getElementById('bl-status').innerText='القائمة فارغة!'; return; }
+            const btn = document.getElementById('bl-unapply'); const st = document.getElementById('bl-status');
+            btn.disabled=true; btn.innerText='جاري الفك...'; st.className=''; st.style.color=C.bl; st.innerText='يتم إرجاع صلاحياتهم...';
+            let success = 0, fail = 0;
+            for (const id of blIds) {
+                try {
+                    // نشيل الرتبة لو في رتبة محفوظة
+                    if(blRole) await api(`/api/v9/guilds/${gid()}/members/${id}/roles/${blRole}`, 'DELETE');
+                    // نشيل التايم اوت (نخلي التاريخ بأمس عشان يلغي فوراً)
+                    await api(`/api/v9/guilds/${gid()}/members/${id}`, 'PATCH', { communication_disabled_until: new Date(Date.now() - 86400000).toISOString() });
+                    success++;
+                } catch(e) { fail++; }
+            }
+            st.className='st-ok'; st.style.color='';
+            st.innerText=`تم الفك: ${success} | فشل: ${fail}`;
+            btn.disabled=false; btn.innerText='فك التشديد';
+        };
+
+        function drawLogs() {
+            const c = document.getElementById('log-c');
+            if (logs.length === 0) { c.innerHTML = '<div style="text-align:center;color:'+C.txM+';padding:20px;">لا توجد عمليات مسجلة بعد.</div>'; return; }
+            c.innerHTML = logs.map(l => `<div class="log-i"><div><div class="log-u">${l.user}</div><div class="log-id">${l.id}</div></div><div style="text-align:left;display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><div class="log-a">${l.action}</div><div class="log-r">${l.reason}</div><div class="log-t">${l.time}</div></div></div>`).join('');
+        }
+        document.getElementById('log-clr').onclick = () => { click(); logs = []; save(); drawLogs(); };
+    }
+
+    function updateUI() {
+        const el = document.getElementById('b-conn');
+        if (!el) return;
+        if (CONNECTED && TOKEN) {
+            el.className='on'; el.id='b-conn';
+            el.innerHTML=`<div class="cdot"></div><span>متصل</span>${s('check',16,C.gn)}`;
+        } else {
+            el.className='off'; el.id='b-conn';
+            el.innerHTML=`<div class="cdot"></div><span>يدوي</span>${s('key',16,C.rd)}`;
+        }
+    }
+
+    function toast(msg, type) {
+        const box = document.getElementById('toasts');
+        const t = document.createElement('div');
+        t.className = `toast ${type==='ok' ? 't-ok' : 't-err'}`;
+        t.innerHTML = `${type==='ok' ? s('check',18,C.gn) : s('xmark',18,C.rd)} ${msg}`;
+        box.appendChild(t);
+        requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+        setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 500); }, 4000);
+    }
+
+    function autoGetToken() {
+        return new Promise((resolve) => {
+            if (CONNECTED) { resolve(true); return; }
+            const modal = document.getElementById('m-token');
+            const bar = document.getElementById('m-pbar2');
+            const st = document.getElementById('m-tstatus');
+            modal.style.display = 'flex';
+            st.style.color = C.bl; st.className = '';
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 15) + 5;
+                if (progress > 90) progress = 90;
+                bar.style.width = progress + '%'; bar.classList.remove('ld-act');
+                st.innerText = `جاري الربط الآلي... ${progress}%`;
+            }, 400);
+
+            setTimeout(() => {
+                clearInterval(interval);
+                let extractedToken = null;
+                try {
+                    const originalPush = window.webpackChunkdiscord_app.push;
+                    window.webpackChunkdiscord_app.push = function(chunk) {
+                        const [chunkIds, modules, require] = chunk;
+                        if (require) {
+                            const moduleCache = require.c;
+                            for (const modId in moduleCache) {
+                                const mod = moduleCache[modId];
+                                if (!mod?.exports) continue;
+                                const exports = mod.exports;
+                                if (typeof exports.getToken === 'function') { try { const t = exports.getToken(); if (t && t.length > 20) extractedToken = t; } catch(e) {} }
+                                if (!extractedToken && exports.default?.getToken) { try { const t = exports.default.getToken(); if (t && t.length > 20) extractedToken = t; } catch(e) {} }
+                                if (!extractedToken) {
+                                    try {
+                                        for (const key in exports) {
+                                            const val = exports[key];
+                                            if (typeof val === 'string' && val.length > 50 && val.startsWith('mfa.') || (typeof val === 'string' && val.length > 50 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(val))) {
+                                                extractedToken = val; break;
+                                            }
+                                        }
+                                    } catch(e) {}
+                                }
+                            }
+                        }
+                        return originalPush.apply(this, arguments);
+                    };
+                    window.webpackChunkdiscord_app.push([['SnowExtractor'], {}, (req) => {
+                        for (const id in req.c) {
+                            const mod = req.c[id]?.exports; if (!mod) continue;
+                            if (typeof mod.getToken === 'function') { try { const t = mod.getToken(); if (t && t.length > 20) extractedToken = t; } catch(e) {} }
+                            if (mod.default?.getToken) { try { const t = mod.default.getToken(); if (t && t.length > 20) extractedToken = t; } catch(e) {} }
+                        }
+                    }]);
+                    window.webpackChunkdiscord_app.push = originalPush;
+                } catch(e) {}
+
+                if (extractedToken) {
+                    TOKEN = extractedToken; CONNECTED = true; save(); updateUI();
+                    bar.style.width = '100%'; bar.style.background = C.gn; st.className = 'st-ok'; st.innerText = 'تم العثور على التوكن وحفظه!';
+                    setTimeout(() => { modal.style.display = 'none'; bar.style.width = '0%'; toast('تم الربط الآلي بنجاح!', 'ok'); }, 1000);
+                    resolve(true);
+                } else {
+                    bar.style.width = '100%'; bar.style.background = C.rd; st.className = 'st-err'; st.innerText = 'فشل الآلي. استخدم اليدوي بالأسفل.';
+                    document.getElementById('m-tinput').focus();
+                    setTimeout(() => { bar.style.width = '0%'; bar.style.background = C.gn; }, 2000);
+                    resolve(false);
+                }
+            }, 3000);
+        });
+    }
+
+    const waitForDiscord = setInterval(() => {
+        if (document.querySelector('[class*="sidebar"]') || document.querySelector('[class*="chatContent"]')) {
+            clearInterval(waitForDiscord);
+            setTimeout(async () => {
+                initUI();
+                updateUI();
+                await autoGetToken();
+            }, 1500);
+        }
+    }, 500);
+
+})();
